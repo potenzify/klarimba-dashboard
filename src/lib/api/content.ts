@@ -17,6 +17,7 @@ import {
   type ContentMutation,
   type ContentRevision,
   type ContentWorld,
+  type LocalizedMediaInput,
   type MissionExport,
   type MissionImportPlan,
   type MissionTexts,
@@ -81,7 +82,11 @@ export async function updateMissionTexts(
 
 export async function updateStep(
   stepId: string,
-  body: { content: StepContent; imageId?: string | null } & WriteOptions,
+  body: {
+    content: StepContent;
+    imageId?: string | null;
+    localizedMedia?: LocalizedMediaInput[];
+  } & WriteOptions,
 ): Promise<ContentMutation> {
   return apiFetch(`/backoffice/content/steps/${stepId}`, {
     method: "PATCH",
@@ -97,6 +102,7 @@ export async function createStep(
     position?: number;
     content: StepContent;
     imageId?: string | null;
+    localizedMedia?: LocalizedMediaInput[];
     translation?: TranslationMode;
   },
 ): Promise<ContentMutation> {

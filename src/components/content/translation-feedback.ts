@@ -20,7 +20,7 @@ export function describeTranslation(report: LocaleTranslationReport[]): string {
         case "TRANSLATED":
           return `${locale}: ${r.translated} texto(s) traducido(s)`;
         case "UNCHANGED":
-          return `${locale}: sin cambios`;
+          return `${locale}: textos sin cambios`;
         case "COPIED":
           return `${locale}: ${r.copied} texto(s) quedaron en español`;
         case "NOT_CREATED":

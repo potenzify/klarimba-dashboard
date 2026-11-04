@@ -115,6 +115,14 @@ export const LOCALE_LABELS: Record<string, string> = {
   it: "Italiano",
 };
 
+/**
+ * Idiomas que pueden tener su propio video además del español: los que ofrece la
+ * app (`LANGUAGE_OPTIONS` en klarimba-app, hoy sin inglés). El resto usa el del
+ * español. El API admite cualquier idioma de `langs`: para ofrecer otro basta con
+ * añadirlo aquí.
+ */
+export const VIDEO_LOCALES: readonly string[] = ["it"];
+
 const firstText = (...values: unknown[]): string =>
   (values.find((v) => typeof v === "string" && v.trim()) as string | undefined) ?? "";
 

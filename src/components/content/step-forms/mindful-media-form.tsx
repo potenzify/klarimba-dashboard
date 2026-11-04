@@ -23,7 +23,7 @@ export function MindfulMediaForm({ content, set, context }: StepFormProps) {
         onChange={(v) => set(["description"], v)}
       />
       <FileField
-        label="Video de la práctica"
+        label="Video en español"
         kind="video"
         file={media}
         hint="MP4, MOV o WEBM (máx. 600 MB). Al subirlo se rellena la duración."

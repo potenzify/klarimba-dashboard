@@ -50,6 +50,14 @@ export type ContentRevisionAction = z.infer<typeof contentRevisionActionSchema>;
 export const stepContentSchema = z.record(z.string(), z.any());
 export type StepContent = z.infer<typeof stepContentSchema>;
 
+/** Video propio de un idioma al guardar un step de video. `mediaId: null` vuelve al del español. */
+export const localizedMediaInputSchema = z.object({
+  locale: z.string().min(2),
+  mediaId: z.string().uuid().nullable(),
+  durationSec: z.number().min(0).optional(),
+});
+export type LocalizedMediaInput = z.infer<typeof localizedMediaInputSchema>;
+
 const nameTranslationsSchema = z.record(z.string(), z.object({ name: z.string() }));
 
 export const contentFileSchema = z.object({

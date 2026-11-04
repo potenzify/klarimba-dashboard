@@ -18,6 +18,7 @@ import {
 } from "@/lib/api/content";
 import {
   contentEntityTypeSchema,
+  localizedMediaInputSchema,
   missionTextsSchema,
   stepContentSchema,
   stepTypeSchema,
@@ -95,6 +96,7 @@ const updateStepInput = z.object({
   stepId: id,
   content: stepContentSchema,
   imageId: z.string().uuid().nullable().optional(),
+  localizedMedia: z.array(localizedMediaInputSchema).optional(),
   ...writeOptions,
 });
 
@@ -119,6 +121,7 @@ const createStepInput = z.object({
   position: z.number().int().min(1).optional(),
   content: stepContentSchema,
   imageId: z.string().uuid().nullable().optional(),
+  localizedMedia: z.array(localizedMediaInputSchema).optional(),
   translation: translationModeSchema.optional(),
 });
 

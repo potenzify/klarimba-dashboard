@@ -55,9 +55,22 @@ interface FileFieldProps {
   /** Si existe, muestra "Quitar" (vuelve al placeholder / quita el campo). */
   onClear?: () => void;
   hint?: ReactNode;
+  /** Texto cuando no hay archivo (por defecto, «Sin archivo»). */
+  emptyLabel?: string;
+  /** Texto del botón que quita el archivo (por defecto, «Quitar»). */
+  clearLabel?: string;
 }
 
-export function FileField({ label, kind, file, onUploaded, onClear, hint }: FileFieldProps) {
+export function FileField({
+  label,
+  kind,
+  file,
+  onUploaded,
+  onClear,
+  hint,
+  emptyLabel = "Sin archivo",
+  clearLabel = "Quitar",
+}: FileFieldProps) {
   const input = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const showPreview = file?.url && !file.isPlaceholder;
@@ -100,7 +113,7 @@ export function FileField({ label, kind, file, onUploaded, onClear, hint }: File
         </div>
         <div className="min-w-0 flex-1">
           <p className="truncate text-[12.5px] font-semibold">
-            {file ? (file.isPlaceholder ? "Placeholder genérico (sin imagen propia)" : file.originalName) : "Sin archivo"}
+            {file ? (file.isPlaceholder ? "Placeholder genérico (sin imagen propia)" : file.originalName) : emptyLabel}
           </p>
           {file && !file.isPlaceholder && (
             <p className="text-[11px] text-muted-foreground">
@@ -123,7 +136,7 @@ export function FileField({ label, kind, file, onUploaded, onClear, hint }: File
             {onClear && file && !file.isPlaceholder && (
               <Button type="button" size="sm" variant="ghost" disabled={uploading} onClick={onClear}>
                 <X />
-                Quitar
+                {clearLabel}
               </Button>
             )}
           </div>

@@ -40,10 +40,18 @@ import type {
   StepType,
 } from "@/lib/api/content-schemas";
 import { sameContent, setIn, type Path } from "@/lib/content/content-state";
-import { newStepTemplate, STEP_TYPE_META } from "@/lib/content/step-types";
+import {
+  localizedMediaChanges,
+  savedLocalizedVideos,
+  validateLocalizedVideos,
+  type LocalizedVideo,
+  type LocalizedVideos,
+} from "@/lib/content/localized-videos";
+import { newStepTemplate, STEP_TYPE_META, VIDEO_LOCALES } from "@/lib/content/step-types";
 import { validateStepContent } from "@/lib/content/validate";
 import { cn } from "@/lib/utils";
 import { FileField } from "./file-field";
+import { LocalizedVideoFields } from "./localized-video-fields";
 import { StepForm } from "./step-forms/step-form";
 import { saveWithTranslation } from "./translation-feedback";
 import { TranslationsPreview } from "./translations-preview";
@@ -90,20 +98,42 @@ export function StepEditor({
   const [content, setContent] = useState<StepContent>(initial);
   /** `undefined` = sin cambios; `null` = volver al placeholder; id = imagen nueva. */
   const [imageId, setImageId] = useState<string | null | undefined>(undefined);
+  const videoLocales = useMemo(
+    () => (stepType === "mindful_media" ? mission.locales.filter((locale) => VIDEO_LOCALES.includes(locale)) : []),
+    [stepType, mission.locales],
+  );
+  const savedVideos = useMemo(
+    () => savedLocalizedVideos(step?.translations, videoLocales),
+    [step, videoLocales],
+  );
+  const [videos, setVideos] = useState<LocalizedVideos>(savedVideos);
   const [mode, setMode] = useState<"form" | "json">("form");
   const [jsonText, setJsonText] = useState("");
   const [jsonError, setJsonError] = useState<string | null>(null);
   const [saving, startSave] = useTransition();
   const [deleting, startDelete] = useTransition();
 
-  const dirty = !step || !sameContent(content, initial) || imageId !== undefined;
-  const errors = useMemo(() => validateStepContent(stepType, content), [stepType, content]);
+  const videoChanges = localizedMediaChanges(savedVideos, videos, videoLocales);
+  const dirty = !step || !sameContent(content, initial) || imageId !== undefined || videoChanges.length > 0;
+  const errors = useMemo(
+    () => [...validateStepContent(stepType, content), ...validateLocalizedVideos(videos)],
+    [stepType, content, videos],
+  );
   const meta = STEP_TYPE_META[stepType];
   const supportsImage = step?.supportsImage ?? ["multiple_choice", "slider_choice", "role_play_dialog", "mindful_media"].includes(stepType);
 
   useEffect(() => onDirtyChange(Boolean(step) && dirty), [dirty, step, onDirtyChange]);
 
   const set = (path: Path, value: unknown) => setContent((current) => setIn(current, path, value));
+
+  function setVideo(locale: string, video: LocalizedVideo | null) {
+    setVideos((current) => {
+      const next = { ...current };
+      if (video) next[locale] = video;
+      else delete next[locale];
+      return next;
+    });
+  }
 
   function switchMode(next: "form" | "json") {
     if (next === "json") {
@@ -133,6 +163,7 @@ export function StepEditor({
       toast.error("Revisa el formulario", { description: errors.slice(0, 4).join(" · ") });
       return;
     }
+    const localizedMedia = videoChanges.length ? { localizedMedia: videoChanges } : {};
     startSave(async () => {
       if (step) {
         await saveWithTranslation(
@@ -141,6 +172,7 @@ export function StepEditor({
               stepId: step.id,
               content,
               ...(imageId !== undefined ? { imageId } : {}),
+              ...localizedMedia,
               version: step.version,
               translation,
             }),
@@ -162,6 +194,7 @@ export function StepEditor({
             position: draft?.position,
             content,
             ...(imageId !== undefined ? { imageId } : {}),
+            ...localizedMedia,
             translation,
           }),
         {
@@ -195,6 +228,7 @@ export function StepEditor({
   function discard() {
     setContent(initial);
     setImageId(undefined);
+    setVideos(savedVideos);
     if (mode === "json") setJsonText(JSON.stringify(initial, null, 2));
   }
 
@@ -369,6 +403,14 @@ export function StepEditor({
           {jsonError && <p className="text-[12px] text-destructive">JSON inválido: {jsonError}</p>}
         </div>
       )}
+
+      <LocalizedVideoFields
+        locales={videoLocales}
+        videos={videos}
+        files={files}
+        registerFile={registerFile}
+        onChange={setVideo}
+      />
 
       {errors.length > 0 && (
         <div className="flex gap-2.5 rounded-xl border border-destructive/20 bg-destructive-soft p-3 text-[12.5px] text-destructive">
