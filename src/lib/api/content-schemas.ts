@@ -71,6 +71,14 @@ export const contentFileSchema = z.object({
 });
 export type ContentFile = z.infer<typeof contentFileSchema>;
 
+/** Autorización para que el navegador suba un archivo directamente al bucket público. */
+export const contentFileUploadSchema = z.object({
+  fileId: z.string(),
+  url: z.string(),
+  fields: z.record(z.string(), z.string()),
+});
+export type ContentFileUpload = z.infer<typeof contentFileUploadSchema>;
+
 export const contentMapSummarySchema = z.object({
   id: z.string(),
   slug: z.string(),

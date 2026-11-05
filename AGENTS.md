@@ -6,7 +6,7 @@ This version has breaking changes — APIs, conventions, and file structure may 
 
 # AGENTS.md — Guía para agentes de IA
 
-Última actualización: 2026-11-04
+Última actualización: 2026-11-05
 
 Klarimba Dashboard: backoffice web B2B de Klarimba. Lo usan el **Super Admin** de plataforma (`/admin`: clientes, partners, grants, entitlements) y los **owners / HR admins** de cada organización (`/org/:orgId`: usuarios, invitaciones, empresas hijas, licencias, configuración). Consume el API de `../klarimba-api` (NestJS); repo hermano, las features suelen tocar ambos.
 
@@ -40,7 +40,6 @@ src/
 │   │   ├── page.tsx         # "/" → redirige al primer contexto
 │   │   ├── org/[orgId]/     # overview · users · invitations · settings · enterprise · companies · licenses
 │   │   └── admin/           # backoffice SA: overview · clients (+[orgId]) · partners · content (panel de contenido)
-│   ├── api/content/upload/  # route handler de subida del panel (fuera del matcher de proxy.ts)
 │   ├── logout-action.ts, error.tsx, global-error.tsx, not-found.tsx, layout.tsx (Toaster)
 ├── components/ ui/ (shadcn) · layout/ (sidebar, page-header, error-state, auth-shell) · dashboard/ (table-pagination, status-pill, seat-usage-card) · brand/
 ├── components/content/     # editor del panel de contenido: formularios por tipo de step (step-forms/), historial, import/export
@@ -82,7 +81,7 @@ Un administrador nuevo se activa **en el dashboard, sin la app** (contrato en `.
 Solo Super Admin. Edita en sitio el contenido sembrado del API (`/backoffice/content`, módulo `content-admin`; doc de reglas en `../klarimba-api/docs/content-admin-panel.md`): mundos y mapas (nombre), misiones (nombre, mood, celebratoria) y steps (formulario por tipo en `components/content/step-forms/`, que sigue los tipos de los seeders del API, o JSON avanzado). Se edita solo español; el API retraduce en/it y, si Google falla (`Translation Failed`), `saveWithTranslation` ofrece reintentar en modo `SKIP`. La excepción son los steps de video (`mindful_media`): la sección «Video en otros idiomas» (`components/content/localized-video-fields.tsx`) sube un video y una duración propios por idioma, que viajan en `localizedMedia`; los idiomas ofrecidos están en `VIDEO_LOCALES` (`lib/content/step-types.ts`), hoy solo italiano, y un idioma sin video propio usa el del español. Toda escritura manda la `version` del GET (409 si otro guardó antes). Historial y revertir en la pestaña Historial y en `/admin/content/history`.
 
 Dos excepciones a las convenciones de abajo, a propósito:
-- **Subida de archivos** (`src/app/api/content/upload/route.ts`): el navegador hace `fetch` a ese route handler (no al API) y este reenvía el multipart **en streaming** al API con el JWT de la sesión. Está fuera del matcher de `proxy.ts` porque con proxy activo Next guarda el body en memoria y lo trunca a 10 MB (`proxyClientMaxBodySize`); por eso valida y renueva la sesión por su cuenta.
+- **Subida de archivos** (`uploadContentFile`, en `components/content/file-field.tsx`): es el único `fetch` a otro host desde un componente cliente. El navegador sube el archivo **directamente al bucket público** con un POST firmado; dos server actions piden la autorización al API y confirman al terminar. No puede pasar por el servidor: en Vercel una función no admite cuerpos de más de 4,5 MB (413 `FUNCTION_PAYLOAD_TOO_LARGE`, no se puede ampliar) y el nginx de `api.dev` también los corta. Exige CORS con `POST` en el bucket (terraform `modules/s3`); sin él, el navegador da error de conexión aunque el archivo llegue.
 - **Schemas** del panel en `lib/api/content-schemas.ts` (no en `schemas.ts`) porque también los importan componentes cliente para tipar; el contenido de los steps se valida como objeto libre (el contrato por tipo lo valida el API).
 
 Las fechas del panel se pintan con `LocalDateTime` (zona del navegador) para no discrepar con el render del servidor.

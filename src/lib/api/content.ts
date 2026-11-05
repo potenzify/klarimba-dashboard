@@ -2,6 +2,8 @@ import "server-only";
 import { z } from "zod";
 import { apiFetch, apiFetchPage, type Page } from "@/lib/api/http";
 import {
+  contentFileSchema,
+  contentFileUploadSchema,
   contentMapSchema,
   contentMissionSchema,
   contentMissionSummarySchema,
@@ -11,6 +13,8 @@ import {
   missionExportSchema,
   missionImportPlanSchema,
   type ContentEntityType,
+  type ContentFile,
+  type ContentFileUpload,
   type ContentMap,
   type ContentMission,
   type ContentMissionSummary,
@@ -92,6 +96,30 @@ export async function updateStep(
     method: "PATCH",
     body,
     schema: contentMutationSchema,
+  });
+}
+
+export async function createContentFileUpload(body: {
+  fileName: string;
+  mimeType: string;
+  size: number;
+}): Promise<ContentFileUpload> {
+  return apiFetch("/backoffice/content/files/uploads", {
+    method: "POST",
+    body,
+    schema: contentFileUploadSchema,
+  });
+}
+
+export async function completeContentFileUpload(body: {
+  fileId: string;
+  fileName: string;
+  mimeType: string;
+}): Promise<ContentFile> {
+  return apiFetch("/backoffice/content/files/uploads/complete", {
+    method: "POST",
+    body,
+    schema: contentFileSchema,
   });
 }
 

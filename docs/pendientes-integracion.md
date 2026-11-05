@@ -237,9 +237,9 @@ Implementado de punta a punta (API `content-admin` + esta sección). Queda:
   local (navegación, edición con retraducción, añadir/borrar step, historial y
   revertir, todos los tipos de step). Si se añade, ojo: editar una misión en dev
   la marca como «editada en el panel» y `content:sync` dejará de pisarla.
-- **Videos grandes**: la subida pasa por el route handler (streaming) y el API
-  la recibe en memoria. Si se suben videos de cientos de MB con frecuencia,
-  pasar a URL prefirmada directa a S3 (requiere CORS en el bucket público).
+- ✅ ~~**Videos grandes**~~ (2026-11-05): la subida pasaba por un route handler
+  y fallaba con 413 en Vercel a partir de 4,5 MB. Ahora el navegador sube
+  directamente al bucket con un POST firmado por el API.
 - **Sin toggle de `enabled`** de misiones (no se pidió en la primera versión).
 
 ---

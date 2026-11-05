@@ -90,7 +90,6 @@ src/
     ├── (dashboard)/
     │   ├── org/[orgId]/       # Overview · users · invitations · settings · enterprise · companies · licenses
     │   └── admin/             # Backoffice SA: overview · clients (+detalle) · partners · content (panel de contenido)
-    ├── api/content/upload/    # Route handler: subida de imágenes/videos del panel en streaming (fuera de proxy.ts)
     └── logout-action.ts
 ```
 

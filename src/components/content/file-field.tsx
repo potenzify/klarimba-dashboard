@@ -3,8 +3,13 @@
 import { Film, ImageIcon, Loader2, Upload, X } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
+import {
+  completeContentFileUploadAction,
+  createContentFileUploadAction,
+} from "@/app/(dashboard)/admin/content/actions";
 import { Button } from "@/components/ui/button";
-import { contentFileSchema, type ContentFile } from "@/lib/api/content-schemas";
+import type { ContentFile } from "@/lib/api/content-schemas";
+import type { ActionResult } from "@/lib/action-result";
 import { FieldShell } from "./fields";
 
 type Kind = "image" | "video";
@@ -14,19 +19,41 @@ const ACCEPT: Record<Kind, string> = {
   video: "video/mp4,video/quicktime,video/webm",
 };
 
-/** Sube un archivo al bucket público vía `/api/content/upload` (proxy en streaming al API). */
+function unwrap<T>(result: ActionResult<T>): T {
+  if (!result.ok) throw new Error(result.error);
+  if (result.data === undefined) throw new Error("El API no devolvió datos");
+  return result.data;
+}
+
+/**
+ * Sube un archivo directamente al bucket público: el API autoriza exactamente ese
+ * tipo y tamaño, el navegador lo sube y el API lo registra al ver el objeto. No
+ * puede pasar por el servidor del dashboard ni por el API: Vercel y el nginx de
+ * dev rechazan con 413 los cuerpos grandes, y los videos pesan cientos de MB.
+ */
 export async function uploadContentFile(file: File): Promise<ContentFile> {
+  const details = { fileName: file.name, mimeType: file.type || "application/octet-stream" };
+  const { fileId, url, fields } = unwrap(
+    await createContentFileUploadAction({ ...details, size: file.size }),
+  );
+
   const body = new FormData();
+  for (const [name, value] of Object.entries(fields)) body.append(name, value);
+  // S3 ignora lo que venga después del archivo: tiene que ser el último campo.
   body.append("file", file);
-  const response = await fetch("/api/content/upload", { method: "POST", body });
-  const json = await response.json().catch(() => null);
-  if (!response.ok) {
-    const message = Array.isArray(json?.message)
-      ? json.message.map((m: { constraints?: Record<string, string> }) => Object.values(m.constraints ?? {}).join(", ")).join(" · ")
-      : json?.message;
-    throw new Error(message || `Error ${response.status} al subir el archivo`);
+
+  let response: Response;
+  try {
+    response = await fetch(url, { method: "POST", body });
+  } catch {
+    throw new Error("No se pudo conectar con el almacenamiento. Revisa tu conexión e inténtalo de nuevo.");
   }
-  return contentFileSchema.parse(json?.data);
+  if (!response.ok) {
+    const code = /<Code>(.+?)<\/Code>/.exec(await response.text().catch(() => ""))?.[1];
+    throw new Error(`El almacenamiento rechazó el archivo (${code ?? `error ${response.status}`})`);
+  }
+
+  return unwrap(await completeContentFileUploadAction({ ...details, fileId }));
 }
 
 /** Duración (segundos, redondeada) de un video local, leída en el navegador. */

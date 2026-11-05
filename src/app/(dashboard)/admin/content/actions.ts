@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { toActionError, type ActionResult } from "@/lib/action-result";
 import {
+  completeContentFileUpload,
+  createContentFileUpload,
   createStep,
   deleteStep,
   exportMission,
@@ -23,6 +25,8 @@ import {
   stepContentSchema,
   stepTypeSchema,
   translationModeSchema,
+  type ContentFile,
+  type ContentFileUpload,
   type ContentMutation,
   type ContentRevision,
   type MissionExport,
@@ -41,6 +45,39 @@ function invalid(parsed: { error: z.ZodError }): ActionResult<never> {
 
 function refresh() {
   revalidatePath("/admin/content", "layout");
+}
+
+// --- Archivos --------------------------------------------------------------------
+
+const fileDetails = {
+  fileName: z.string().min(1).max(255),
+  mimeType: z.string().min(1).max(100),
+};
+const createFileUploadInput = z.object({ ...fileDetails, size: z.number().int().min(1) });
+const completeFileUploadInput = z.object({ ...fileDetails, fileId: id });
+
+export async function createContentFileUploadAction(
+  input: z.infer<typeof createFileUploadInput>,
+): Promise<ActionResult<ContentFileUpload>> {
+  const parsed = createFileUploadInput.safeParse(input);
+  if (!parsed.success) return invalid(parsed);
+  try {
+    return { ok: true, data: await createContentFileUpload(parsed.data) };
+  } catch (error) {
+    return toActionError(error);
+  }
+}
+
+export async function completeContentFileUploadAction(
+  input: z.infer<typeof completeFileUploadInput>,
+): Promise<ActionResult<ContentFile>> {
+  const parsed = completeFileUploadInput.safeParse(input);
+  if (!parsed.success) return invalid(parsed);
+  try {
+    return { ok: true, data: await completeContentFileUpload(parsed.data) };
+  } catch (error) {
+    return toActionError(error);
+  }
 }
 
 // --- Mundos y mapas ------------------------------------------------------------
