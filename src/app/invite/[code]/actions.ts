@@ -20,7 +20,7 @@ const NOT_REDEEMABLE =
 const INVITATION_ERRORS: Record<string, string> = {
   "Invitation Not Redeemable": NOT_REDEEMABLE,
   "Invitation Identifier Mismatch":
-    "Esta invitación es para otro correo. Entra con el correo al que te llegó.",
+    "El correo electrónico ingresado no coincide con el asociado a este código de acceso. Verifica el correo o solicita un nuevo código.",
   "Profile Data Required": "Indica tu fecha de nacimiento y tu género.",
   "Consent Required": "Debes aceptar los términos y la política de privacidad.",
   "Insufficient Seats":
