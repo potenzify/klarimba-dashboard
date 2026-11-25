@@ -1,6 +1,6 @@
 # Pendientes de integración — Backend y Frontend
 
-> Última actualización: 2026-10-19 · Fuente de verdad (la copia de klarimba-api
+> Última actualización: 2026-11-25 · Fuente de verdad (la copia de klarimba-api
 > fue eliminada; este archivo es el único que se mantiene).
 >
 > Backlog para que el dashboard quede plenamente integrado y funcionando.
@@ -241,6 +241,12 @@ Implementado de punta a punta (API `content-admin` + esta sección). Queda:
   y fallaba con 413 en Vercel a partir de 4,5 MB. Ahora el navegador sube
   directamente al bucket con un POST firmado por el API.
 - **Sin toggle de `enabled`** de misiones (no se pidió en la primera versión).
+- ✅ **Edición por idioma** (2026-11-25): corrección a mano de cada idioma (steps,
+  textos de la misión, nombres de mundos y mapas) con sugerencias de Google y modo
+  `KEEP` al guardar el español. Contrato en
+  `../klarimba-api/docs/content-admin-panel.md`. Verificado a mano contra el API
+  local. **Desplegar antes el API**: sin `textPaths` el selector de idioma no
+  aparece, y los endpoints `.../translations/:locale` no existen.
 
 ---
 

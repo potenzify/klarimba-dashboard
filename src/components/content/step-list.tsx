@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDown, ArrowUp, Loader2, Plus, TriangleAlert, Users } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, Languages, Loader2, Plus, TriangleAlert, Users } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/select";
 import type { ContentStep, StepType } from "@/lib/api/content-schemas";
 import { STEP_TYPE_META, stepPreview } from "@/lib/content/step-types";
+import { stepGaps } from "@/lib/content/translations";
 import { cn } from "@/lib/utils";
 import type { StepDraft } from "./step-editor";
 
@@ -34,22 +35,29 @@ interface StepListProps {
   selectedId: string | null;
   draft: StepDraft | null;
   allowedStepTypes: StepType[];
+  /** Idioma que se edita: fuera del español la estructura (añadir, reordenar) no se toca. */
+  locale: string;
   onSelect: (stepId: string) => void;
   onAddDraft: (draft: StepDraft) => void;
   onSelectDraft: () => void;
 }
 
-/** Steps de la misión en orden, con reordenar (↑/↓) y añadir. */
+/**
+ * Steps de la misión en orden, con reordenar (↑/↓) y añadir. En otro idioma
+ * muestra cuánto falta por traducir en cada step y deja la estructura quieta.
+ */
 export function StepList({
   missionId,
   steps,
   selectedId,
   draft,
   allowedStepTypes,
+  locale,
   onSelect,
   onAddDraft,
   onSelectDraft,
 }: StepListProps) {
+  const translating = locale !== "es";
   const router = useRouter();
   const [moving, startMove] = useTransition();
 
@@ -104,14 +112,19 @@ export function StepList({
           }
           const { step, index } = item;
           const active = step.id === selectedId;
-          const preview = stepPreview(step.stepType, step.translations.es);
+          const preview = stepPreview(
+            step.stepType,
+            translating ? (step.translations[locale] ?? step.translations.es) : step.translations.es,
+          );
+          const gaps = translating ? stepGaps(step, locale) : null;
           return (
             <li key={step.id} className="group relative">
               <button
                 type="button"
                 onClick={() => onSelect(step.id)}
                 className={cn(
-                  "flex w-full gap-2.5 rounded-xl border px-3 py-2.5 pr-9 text-left transition-colors",
+                  "flex w-full gap-2.5 rounded-xl border px-3 py-2.5 text-left transition-colors",
+                  !translating && "pr-9",
                   active ? "border-primary bg-secondary" : "bg-card hover:bg-muted",
                 )}
               >
@@ -133,6 +146,18 @@ export function StepList({
                     </span>
                   )}
                   <span className="mt-1 flex flex-wrap gap-1.5">
+                    {gaps !== null &&
+                      (gaps > 0 ? (
+                        <span className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-warning">
+                          <Languages className="size-3" />
+                          {gaps} por traducir
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-success">
+                          <Check className="size-3" />
+                          traducido
+                        </span>
+                      ))}
                     {step.responsesCount > 0 && (
                       <span className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-warning">
                         <Users className="size-3" />
@@ -148,38 +173,46 @@ export function StepList({
                   </span>
                 </span>
               </button>
-              <div className="absolute top-1.5 right-1.5 flex flex-col opacity-60 transition-opacity group-hover:opacity-100">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-xs"
-                  aria-label="Subir step"
-                  disabled={moving || index === 0}
-                  onClick={() => move(index, index - 1)}
-                >
-                  <ArrowUp />
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-xs"
-                  aria-label="Bajar step"
-                  disabled={moving || index === steps.length - 1}
-                  onClick={() => move(index, index + 1)}
-                >
-                  <ArrowDown />
-                </Button>
-              </div>
+              {!translating && (
+                <div className="absolute top-1.5 right-1.5 flex flex-col opacity-60 transition-opacity group-hover:opacity-100">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-xs"
+                    aria-label="Subir step"
+                    disabled={moving || index === 0}
+                    onClick={() => move(index, index - 1)}
+                  >
+                    <ArrowUp />
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-xs"
+                    aria-label="Bajar step"
+                    disabled={moving || index === steps.length - 1}
+                    onClick={() => move(index, index + 1)}
+                  >
+                    <ArrowDown />
+                  </Button>
+                </div>
+              )}
             </li>
           );
         })}
       </ol>
-      <AddStepDialog
-        allowedStepTypes={allowedStepTypes}
-        stepsCount={steps.length}
-        disabled={Boolean(draft)}
-        onAdd={onAddDraft}
-      />
+      {translating ? (
+        <p className="px-1 text-[11.5px] leading-snug text-muted-foreground">
+          Añadir, borrar o reordenar steps se hace en español y vale para todos los idiomas.
+        </p>
+      ) : (
+        <AddStepDialog
+          allowedStepTypes={allowedStepTypes}
+          stepsCount={steps.length}
+          disabled={Boolean(draft)}
+          onAdd={onAddDraft}
+        />
+      )}
     </div>
   );
 }

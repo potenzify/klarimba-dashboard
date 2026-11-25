@@ -116,12 +116,25 @@ export const LOCALE_LABELS: Record<string, string> = {
 };
 
 /**
- * Idiomas que pueden tener su propio video además del español: los que ofrece la
- * app (`LANGUAGE_OPTIONS` en klarimba-app, hoy sin inglés). El resto usa el del
- * español. El API admite cualquier idioma de `langs`: para ofrecer otro basta con
- * añadirlo aquí.
+ * Idiomas que ofrece hoy la app (`LANGUAGE_OPTIONS` en klarimba-app: español e
+ * italiano desde el 2026-10-25). El panel edita también los demás idiomas de
+ * `langs` (el inglés sigue traducido), pero los marca como no visibles en la app.
  */
-export const VIDEO_LOCALES: readonly string[] = ["it"];
+export const APP_LOCALES: readonly string[] = ["es", "it"];
+
+/**
+ * Idiomas que pueden tener su propio video además del español: los que ofrece la
+ * app salvo el español. El resto usa el del español. El API admite cualquier
+ * idioma de `langs`: para ofrecer otro basta con añadirlo a `APP_LOCALES`.
+ */
+export const VIDEO_LOCALES: readonly string[] = APP_LOCALES.filter((locale) => locale !== "es");
+
+/** Idiomas en el orden del panel: español, luego los que ofrece la app y al final el resto. */
+export function sortLocales(locales: readonly string[]): string[] {
+  const rank = (locale: string) =>
+    locale === "es" ? 0 : APP_LOCALES.includes(locale) ? 1 : 2;
+  return [...locales].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
+}
 
 const firstText = (...values: unknown[]): string =>
   (values.find((v) => typeof v === "string" && v.trim()) as string | undefined) ?? "";

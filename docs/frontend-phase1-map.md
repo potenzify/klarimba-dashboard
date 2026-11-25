@@ -1,6 +1,6 @@
 # Frontend Fase 1 — Mapa mockup → API
 
-> Última actualización: 2026-10-19 · Fuente de verdad: este archivo (la copia
+> Última actualización: 2026-11-25 · Fuente de verdad: este archivo (la copia
 > en `klarimba-api/docs/frontend-phase1-map.md` está desactualizada y no se mantiene).
 >
 > Checklist para el traspaso del mockup [dashboard.html](./dashboard.html) (mockup estático de diseño, no documentación) a frontend real: qué vistas tienen respaldo en el API hoy y qué debe **ocultarse** en la fase 1. Contraparte de [b2b-feature.md](../../klarimba-api/docs/b2b-feature.md) (estado del API) y [b2b-enterprise-plan.md §1.2](../../klarimba-api/docs/b2b-enterprise-plan.md) (qué está diferido y por qué), ambos en `klarimba-api`.
@@ -74,7 +74,7 @@ Solo Overview reducido a cupos/summary (⚠️). Engagement, Bienestar y Reporte
 | Producto & Entitlements | ✅ | `POST/DELETE /backoffice/organizations/:orgId/entitlements`. |
 | Billing | ❌ | |
 | Auditoría | ⚠️ | Existe **por organización** (`GET .../audit-log`), no global → mostrarla dentro del detalle de cada cliente. |
-| Contenido (no está en el mockup) | ✅ | Panel de contenido (2026-09-23): mundos → mapas → misiones → steps, edición en sitio con retraducción en/it, historial revertible y export/import JSON. API `/backoffice/content`; doc `../klarimba-api/docs/content-admin-panel.md`. |
+| Contenido (no está en el mockup) | ✅ | Panel de contenido (2026-09-23): mundos → mapas → misiones → steps, edición en sitio con retraducción en/it, corrección a mano de cada idioma (selector de idioma, 2026-11-25), historial revertible y export/import JSON. API `/backoffice/content`; doc `../klarimba-api/docs/content-admin-panel.md`. |
 
 ## Modales y flujos
 

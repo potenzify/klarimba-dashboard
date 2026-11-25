@@ -20,9 +20,9 @@ export function describeTranslation(report: LocaleTranslationReport[]): string {
         case "TRANSLATED":
           return `${locale}: ${r.translated} texto(s) traducido(s)`;
         case "UNCHANGED":
-          return `${locale}: textos sin cambios`;
+          return r.reused > 0 ? `${locale}: traducciones conservadas` : `${locale}: textos sin cambios`;
         case "COPIED":
-          return `${locale}: ${r.copied} texto(s) quedaron en español`;
+          return `${locale}: ${r.copied} texto(s) quedaron en español (corrígelos en la vista de ese idioma)`;
         case "NOT_CREATED":
           return `${locale}: no existe (la app usa el español)`;
       }
@@ -37,8 +37,10 @@ interface SaveOptions {
 }
 
 /**
- * Guarda con retraducción automática; si Google falla (502 `Translation
- * Failed`), ofrece reintentar o guardar sin traducir (modo SKIP).
+ * Guarda con retraducción automática (o conservando las traducciones, KEEP); si
+ * Google falla (502 `Translation Failed`), ofrece guardar sin traducir (modo
+ * SKIP): lo cambiado queda en español en los otros idiomas, y su vista lo marca
+ * como «Igual que el español» para corregirlo a mano o con Google.
  */
 export async function saveWithTranslation(
   run: (translation: TranslationMode) => Promise<ActionResult<ContentMutation>>,
@@ -56,8 +58,8 @@ export async function saveWithTranslation(
     return true;
   }
   if (!result.ok && result.code === "Translation Failed") {
-    toast.error("No se pudo traducir a inglés/italiano", {
-      description: `${result.error}`,
+    toast.error("No se pudo traducir con Google", {
+      description: `${result.error} Si guardas sin traducir, lo que cambiaste quedará en español en los otros idiomas hasta que lo corrijas en su vista.`,
       duration: 15_000,
       action: {
         label: "Guardar sin traducir",

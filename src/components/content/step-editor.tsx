@@ -3,9 +3,9 @@
 import {
   Braces,
   CircleAlert,
+  Languages,
   Loader2,
   RotateCcw,
-  Save,
   Trash2,
   TriangleAlert,
   Users,
@@ -38,6 +38,7 @@ import type {
   ContentStep,
   StepContent,
   StepType,
+  TranslationMode,
 } from "@/lib/api/content-schemas";
 import { sameContent, setIn, type Path } from "@/lib/content/content-state";
 import {
@@ -48,10 +49,12 @@ import {
   type LocalizedVideos,
 } from "@/lib/content/localized-videos";
 import { newStepTemplate, STEP_TYPE_META, VIDEO_LOCALES } from "@/lib/content/step-types";
+import { editedSourceKeys } from "@/lib/content/translations";
 import { validateStepContent } from "@/lib/content/validate";
 import { cn } from "@/lib/utils";
 import { FileField } from "./file-field";
 import { LocalizedVideoFields } from "./localized-video-fields";
+import { SpanishSaveButton } from "./spanish-save-button";
 import { StepForm } from "./step-forms/step-form";
 import { saveWithTranslation } from "./translation-feedback";
 import { TranslationsPreview } from "./translations-preview";
@@ -72,11 +75,14 @@ interface StepEditorProps {
   onCreated: (stepId: string) => void;
   onCancelDraft: () => void;
   onDeleted: () => void;
+  /** Cambia al editor de otro idioma (la traducción a mano). */
+  onEditLocale: (locale: string) => void;
 }
 
 /**
  * Editor del contenido en español de un step: formulario por tipo (o JSON
- * avanzado), imagen, guardado con retraducción de en/it y borrado.
+ * avanzado), imagen, guardado con retraducción de en/it (o conservando las
+ * traducciones de lo corregido) y borrado.
  */
 export function StepEditor({
   mission,
@@ -88,6 +94,7 @@ export function StepEditor({
   onCreated,
   onCancelDraft,
   onDeleted,
+  onEditLocale,
 }: StepEditorProps) {
   const router = useRouter();
   const stepType = (step?.stepType ?? draft?.stepType) as StepType;
@@ -120,6 +127,11 @@ export function StepEditor({
     [stepType, content, videos],
   );
   const meta = STEP_TYPE_META[stepType];
+  // Textos ya traducidos que se corrigieron: se retraducen al guardar salvo con KEEP.
+  const edited = useMemo(
+    () => (step ? editedSourceKeys(step.textPaths, initial, content) : []),
+    [step, initial, content],
+  );
   const supportsImage = step?.supportsImage ?? ["multiple_choice", "slider_choice", "role_play_dialog", "mindful_media"].includes(stepType);
 
   useEffect(() => onDirtyChange(Boolean(step) && dirty), [dirty, step, onDirtyChange]);
@@ -158,7 +170,7 @@ export function StepEditor({
     }
   }
 
-  function save() {
+  function save(mode: TranslationMode) {
     if (errors.length) {
       toast.error("Revisa el formulario", { description: errors.slice(0, 4).join(" · ") });
       return;
@@ -183,6 +195,7 @@ export function StepEditor({
               router.refresh();
             },
           },
+          mode,
         );
         return;
       }
@@ -263,6 +276,12 @@ export function StepEditor({
                 Cambios sin guardar
               </span>
             )}
+            {edited.length > 0 && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-warning-soft px-2 py-0.5 font-semibold text-warning">
+                <Languages className="size-3" />
+                {edited.length} texto(s) se retraducirán al guardar
+              </span>
+            )}
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -312,10 +331,13 @@ export function StepEditor({
               Descartar
             </Button>
           )}
-          <Button size="sm" onClick={save} disabled={saving || (step ? !dirty : false) || Boolean(jsonError)}>
-            {saving ? <Loader2 className="animate-spin" /> : <Save />}
-            {step ? "Guardar" : "Crear step"}
-          </Button>
+          <SpanishSaveButton
+            label={step ? "Guardar" : "Crear step"}
+            saving={saving}
+            disabled={(step ? !dirty : false) || Boolean(jsonError)}
+            editedTexts={edited.length}
+            onSave={save}
+          />
         </div>
       </div>
 
@@ -427,7 +449,13 @@ export function StepEditor({
         </div>
       )}
 
-      {step && <TranslationsPreview translations={step.translations} locales={mission.locales} />}
+      {step && (
+        <TranslationsPreview
+          step={step}
+          locales={mission.locales}
+          onEdit={onEditLocale}
+        />
+      )}
     </div>
   );
 }

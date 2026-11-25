@@ -1,6 +1,6 @@
 # Klarimba Dashboard
 
-Última actualización: 2026-10-19
+Última actualización: 2026-11-25
 
 Consola de administración B2B de Klarimba (fase 1): empresas, partners ARL y
 backoffice de plataforma. Frontend del mockup [docs/dashboard.html](docs/dashboard.html)
@@ -130,7 +130,8 @@ accesos (seatUsage), eje partner (crear empresas
 hijas, asignar licencias), backoffice SA (clientes, partners, grants,
 entitlement Enterprise, bootstrap de admin, auditoría por organización), el
 **panel de contenido** (`/admin/content`: editar mundos, mapas, misiones y steps
-sin tocar seeds, con historial revertible y export/import JSON) y la
+sin tocar seeds, corregir a mano cada idioma, con historial revertible y
+export/import JSON) y la
 resolución del switcher. Oculto (sin backend): métricas de
 engagement/bienestar, programas, Intelligence, reportes, facturación,
 equipos/sedes, importación CSV y el perfil Manager.

@@ -30,7 +30,12 @@ export const stepTypeSchema = z.enum([
 ]);
 export type StepType = z.infer<typeof stepTypeSchema>;
 
-export const translationModeSchema = z.enum(["AUTO", "SKIP"]);
+/**
+ * Qué pasa con los demás idiomas al guardar el español: AUTO retraduce lo que
+ * cambió, KEEP conserva la traducción de lo corregido (solo traduce lo nuevo) y
+ * SKIP no llama a Google (lo cambiado queda en español).
+ */
+export const translationModeSchema = z.enum(["AUTO", "KEEP", "SKIP"]);
 export type TranslationMode = z.infer<typeof translationModeSchema>;
 
 export const contentEntityTypeSchema = z.enum(["WORLD", "MAP", "MISSION", "STEP"]);
@@ -57,6 +62,17 @@ export const localizedMediaInputSchema = z.object({
   durationSec: z.number().min(0).optional(),
 });
 export type LocalizedMediaInput = z.infer<typeof localizedMediaInputSchema>;
+
+/** Video propio del idioma que se edita a mano (step de video). */
+export const localeMediaInputSchema = localizedMediaInputSchema.omit({ locale: true });
+export type LocaleMediaInput = z.infer<typeof localeMediaInputSchema>;
+
+/** Traducción de Google a demanda (sin guardar), en el orden de los textos pedidos. */
+export const translationSuggestionSchema = z.object({
+  locale: z.string(),
+  texts: z.array(z.string()),
+});
+export type TranslationSuggestion = z.infer<typeof translationSuggestionSchema>;
 
 const nameTranslationsSchema = z.record(z.string(), z.object({ name: z.string() }));
 
@@ -145,6 +161,12 @@ export const contentStepSchema = z.object({
   image: contentFileSchema.nullable(),
   responsesCount: z.number(),
   translations: z.record(z.string(), stepContentSchema),
+  /**
+   * Rutas de texto traducible del tipo (`question`, `options[].text`…): lo que se
+   * edita en cada idioma. Opcional para no romper con un API anterior; sin ella el
+   * editor de idiomas no se ofrece.
+   */
+  textPaths: z.array(z.string()).optional(),
   issues: z.array(z.string()),
   version: z.string(),
 });

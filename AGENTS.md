@@ -6,7 +6,7 @@ This version has breaking changes — APIs, conventions, and file structure may 
 
 # AGENTS.md — Guía para agentes de IA
 
-Última actualización: 2026-11-05
+Última actualización: 2026-11-25
 
 Klarimba Dashboard: backoffice web B2B de Klarimba. Lo usan el **Super Admin** de plataforma (`/admin`: clientes, partners, grants, entitlements) y los **owners / HR admins** de cada organización (`/org/:orgId`: usuarios, invitaciones, empresas hijas, licencias, configuración). Consume el API de `../klarimba-api` (NestJS); repo hermano, las features suelen tocar ambos.
 
@@ -42,8 +42,8 @@ src/
 │   │   └── admin/           # backoffice SA: overview · clients (+[orgId]) · partners · content (panel de contenido)
 │   ├── logout-action.ts, error.tsx, global-error.tsx, not-found.tsx, layout.tsx (Toaster)
 ├── components/ ui/ (shadcn) · layout/ (sidebar, page-header, error-state, auth-shell) · dashboard/ (table-pagination, status-pill, seat-usage-card) · brand/
-├── components/content/     # editor del panel de contenido: formularios por tipo de step (step-forms/), historial, import/export
-└── lib/ api/ (http, schemas, content-schemas, auth, organizations, backoffice, content) · content/ (step-types, validate, content-state, localized-videos) · session(.server).ts · env.ts · dashboard-context.ts · navigation.ts · permissions.ts · action-result.ts · format.ts · clipboard.ts
+├── components/content/     # editor del panel de contenido: formularios por tipo de step (step-forms/), editor por idioma (translation-fields, step-translation-editor, mission-texts-translation-form, locale-switcher), historial, import/export
+└── lib/ api/ (http, schemas, content-schemas, auth, organizations, backoffice, content) · content/ (step-types, validate, content-state, localized-videos, translations) · session(.server).ts · env.ts · dashboard-context.ts · navigation.ts · permissions.ts · action-result.ts · format.ts · clipboard.ts
 ```
 
 ## Next 16: lo que difiere de tu memoria
@@ -78,7 +78,11 @@ Un administrador nuevo se activa **en el dashboard, sin la app** (contrato en `.
 
 ## Panel de contenido (`/admin/content`)
 
-Solo Super Admin. Edita en sitio el contenido sembrado del API (`/backoffice/content`, módulo `content-admin`; doc de reglas en `../klarimba-api/docs/content-admin-panel.md`): mundos y mapas (nombre), misiones (nombre, mood, celebratoria) y steps (formulario por tipo en `components/content/step-forms/`, que sigue los tipos de los seeders del API, o JSON avanzado). Se edita solo español; el API retraduce en/it y, si Google falla (`Translation Failed`), `saveWithTranslation` ofrece reintentar en modo `SKIP`. La excepción son los steps de video (`mindful_media`): la sección «Video en otros idiomas» (`components/content/localized-video-fields.tsx`) sube un video y una duración propios por idioma, que viajan en `localizedMedia`; los idiomas ofrecidos están en `VIDEO_LOCALES` (`lib/content/step-types.ts`), hoy solo italiano, y un idioma sin video propio usa el del español. Toda escritura manda la `version` del GET (409 si otro guardó antes). Historial y revertir en la pestaña Historial y en `/admin/content/history`.
+Solo Super Admin. Edita en sitio el contenido sembrado del API (`/backoffice/content`, módulo `content-admin`; doc de reglas en `../klarimba-api/docs/content-admin-panel.md`): mundos y mapas (nombre), misiones (nombre, mood, celebratoria) y steps (formulario por tipo en `components/content/step-forms/`, que sigue los tipos de los seeders del API, o JSON avanzado). El español es el original: da la estructura y, al guardarlo, el API retraduce en/it lo que cambió. Si Google falla (`Translation Failed`), `saveWithTranslation` ofrece reintentar en modo `SKIP`. Si se corrigieron textos ya traducidos, el desplegable de «Guardar» (`spanish-save-button.tsx`) ofrece `KEEP` («conservando las traducciones», para erratas sin pisar lo revisado a mano).
+
+**Edición por idioma** (desde 2026-11-25): el selector de idioma del editor de la misión (`?lang=it`, `locale-switcher.tsx`) cambia steps y textos a la corrección a mano de ese idioma. Cada texto aparece al lado de su español (`translation-fields.tsx`), con un estado por texto («Sin traducir», «Igual que el español», «Modificado») y una sugerencia de Google por texto o para todo lo pendiente (`suggestTranslationsAction`, no guarda). Al guardar se manda solo ese idioma: `PATCH .../translations/:locale` con las rutas cambiadas. Qué textos son traducibles lo dice el API (`textPaths` de cada step); `lib/content/translations.ts` expande esas rutas sobre el español y les pone la etiqueta del formulario. La estructura (añadir, borrar o reordenar steps, opciones, puntajes, imágenes) solo se edita en español. Sin `textPaths` (API anterior) el selector no aparece. Los idiomas salen de `mission.locales`; los que no ofrece la app (`APP_LOCALES`, hoy es/it) se marcan «oculto». Los nombres de mundos y mapas se corrigen por idioma en `rename-form.tsx`.
+
+Los steps de video (`mindful_media`) tienen además un video y una duración propios por idioma: la sección «Video en otros idiomas» (`components/content/localized-video-fields.tsx`) los sube desde el español (viajan en `localizedMedia`) y también desde la vista de ese idioma (viajan en `media`). Los idiomas ofrecidos están en `VIDEO_LOCALES` (`lib/content/step-types.ts`), hoy solo italiano, y un idioma sin video propio usa el del español. Toda escritura manda la `version` del GET (409 si otro guardó antes, también en otro idioma). Historial y revertir en la pestaña Historial y en `/admin/content/history`.
 
 Dos excepciones a las convenciones de abajo, a propósito:
 - **Subida de archivos** (`uploadContentFile`, en `components/content/file-field.tsx`): es el único `fetch` a otro host desde un componente cliente. El navegador sube el archivo **directamente al bucket público** con un POST firmado; dos server actions piden la autorización al API y confirman al terminar. No puede pasar por el servidor: en Vercel una función no admite cuerpos de más de 4,5 MB (413 `FUNCTION_PAYLOAD_TOO_LARGE`, no se puede ampliar) y el nginx de `api.dev` también los corta. Exige CORS con `POST` en el bucket (terraform `modules/s3`); sin él, el navegador da error de conexión aunque el archivo llegue.

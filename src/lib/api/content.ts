@@ -12,6 +12,7 @@ import {
   contentWorldSchema,
   missionExportSchema,
   missionImportPlanSchema,
+  translationSuggestionSchema,
   type ContentEntityType,
   type ContentFile,
   type ContentFileUpload,
@@ -21,6 +22,7 @@ import {
   type ContentMutation,
   type ContentRevision,
   type ContentWorld,
+  type LocaleMediaInput,
   type LocalizedMediaInput,
   type MissionExport,
   type MissionImportPlan,
@@ -28,6 +30,7 @@ import {
   type StepContent,
   type StepType,
   type TranslationMode,
+  type TranslationSuggestion,
 } from "@/lib/api/content-schemas";
 
 // Panel de contenido: `/backoffice/content` (`@PlatformRoleProtected(SUPER_ADMIN)`).
@@ -70,6 +73,57 @@ export async function updateContentName(
     method: "PATCH",
     body,
     schema: contentMutationSchema,
+  });
+}
+
+/** Nombre de un mundo o mapa en un idioma, corregido a mano (sin Google). */
+export async function updateContentNameTranslation(
+  owner: "worlds" | "maps",
+  id: string,
+  locale: string,
+  body: { name: string; version?: string },
+): Promise<ContentMutation> {
+  return apiFetch(`/backoffice/content/${owner}/${id}/translations/${encodeURIComponent(locale)}`, {
+    method: "PATCH",
+    body,
+    schema: contentMutationSchema,
+  });
+}
+
+/** Textos de la misión en un idioma, corregidos a mano (sin Google). */
+export async function updateMissionTranslation(
+  missionId: string,
+  locale: string,
+  body: { texts: MissionTexts; version?: string },
+): Promise<ContentMutation> {
+  return apiFetch(
+    `/backoffice/content/missions/${missionId}/translations/${encodeURIComponent(locale)}`,
+    { method: "PATCH", body, schema: contentMutationSchema },
+  );
+}
+
+/** Textos de un step en un idioma (por ruta: `options.0.text`), corregidos a mano (sin Google). */
+export async function updateStepTranslation(
+  stepId: string,
+  locale: string,
+  body: { texts: Record<string, string>; media?: LocaleMediaInput; version?: string },
+): Promise<ContentMutation> {
+  return apiFetch(`/backoffice/content/steps/${stepId}/translations/${encodeURIComponent(locale)}`, {
+    method: "PATCH",
+    body,
+    schema: contentMutationSchema,
+  });
+}
+
+/** Traducción de Google de unos textos en español, sin guardar nada. */
+export async function suggestTranslations(body: {
+  locale: string;
+  texts: string[];
+}): Promise<TranslationSuggestion> {
+  return apiFetch("/backoffice/content/translations/suggest", {
+    method: "POST",
+    body,
+    schema: translationSuggestionSchema,
   });
 }
 

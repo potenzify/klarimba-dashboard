@@ -14,12 +14,17 @@ import {
   listContentRevisions,
   reorderSteps,
   revertContentRevision,
+  suggestTranslations,
   updateContentName,
+  updateContentNameTranslation,
   updateMissionTexts,
+  updateMissionTranslation,
   updateStep,
+  updateStepTranslation,
 } from "@/lib/api/content";
 import {
   contentEntityTypeSchema,
+  localeMediaInputSchema,
   localizedMediaInputSchema,
   missionTextsSchema,
   stepContentSchema,
@@ -31,9 +36,15 @@ import {
   type ContentRevision,
   type MissionExport,
   type MissionImportPlan,
+  type TranslationSuggestion,
 } from "@/lib/api/content-schemas";
 
 const id = z.string().uuid();
+/** Idioma que se edita a mano (el API comprueba que exista en `langs` y no sea el español). */
+const locale = z
+  .string()
+  .regex(/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$/, "Idioma inválido")
+  .refine((value) => value !== "es", "El español se edita en el contenido");
 const writeOptions = {
   version: z.string().optional(),
   translation: translationModeSchema.optional(),
@@ -104,6 +115,29 @@ export async function renameContentAction(
   }
 }
 
+const renameTranslationSchema = z.object({
+  owner: z.enum(["worlds", "maps"]),
+  id,
+  locale,
+  name: z.string().trim().min(1, "El nombre no puede ir vacío").max(100, "Máximo 100 caracteres"),
+  version: z.string().optional(),
+});
+
+export async function renameContentTranslationAction(
+  input: z.infer<typeof renameTranslationSchema>,
+): Promise<ActionResult<ContentMutation>> {
+  const parsed = renameTranslationSchema.safeParse(input);
+  if (!parsed.success) return invalid(parsed);
+  const { owner, id: ownerId, locale: target, ...body } = parsed.data;
+  try {
+    const data = await updateContentNameTranslation(owner, ownerId, target, body);
+    refresh();
+    return { ok: true, data };
+  } catch (error) {
+    return toActionError(error);
+  }
+}
+
 // --- Misiones --------------------------------------------------------------------
 
 const missionTextsInput = z.object({
@@ -120,6 +154,28 @@ export async function updateMissionTextsAction(
   const { missionId, ...body } = parsed.data;
   try {
     const data = await updateMissionTexts(missionId, body);
+    refresh();
+    return { ok: true, data };
+  } catch (error) {
+    return toActionError(error);
+  }
+}
+
+const missionTranslationInput = z.object({
+  missionId: id,
+  locale,
+  texts: missionTextsSchema,
+  version: z.string().optional(),
+});
+
+export async function updateMissionTranslationAction(
+  input: z.infer<typeof missionTranslationInput>,
+): Promise<ActionResult<ContentMutation>> {
+  const parsed = missionTranslationInput.safeParse(input);
+  if (!parsed.success) return invalid(parsed);
+  const { missionId, locale: target, ...body } = parsed.data;
+  try {
+    const data = await updateMissionTranslation(missionId, target, body);
     refresh();
     return { ok: true, data };
   } catch (error) {
@@ -147,6 +203,47 @@ export async function updateStepAction(
     const data = await updateStep(stepId, body);
     refresh();
     return { ok: true, data };
+  } catch (error) {
+    return toActionError(error);
+  }
+}
+
+const stepTranslationInput = z.object({
+  stepId: id,
+  locale,
+  texts: z.record(z.string(), z.string()),
+  media: localeMediaInputSchema.optional(),
+  version: z.string().optional(),
+});
+
+export async function updateStepTranslationAction(
+  input: z.infer<typeof stepTranslationInput>,
+): Promise<ActionResult<ContentMutation>> {
+  const parsed = stepTranslationInput.safeParse(input);
+  if (!parsed.success) return invalid(parsed);
+  const { stepId, locale: target, ...body } = parsed.data;
+  try {
+    const data = await updateStepTranslation(stepId, target, body);
+    refresh();
+    return { ok: true, data };
+  } catch (error) {
+    return toActionError(error);
+  }
+}
+
+const suggestInput = z.object({
+  locale,
+  texts: z.array(z.string().max(5000)).min(1).max(200),
+});
+
+/** Traducción de Google como sugerencia: no guarda nada ni refresca la página. */
+export async function suggestTranslationsAction(
+  input: z.infer<typeof suggestInput>,
+): Promise<ActionResult<TranslationSuggestion>> {
+  const parsed = suggestInput.safeParse(input);
+  if (!parsed.success) return invalid(parsed);
+  try {
+    return { ok: true, data: await suggestTranslations(parsed.data) };
   } catch (error) {
     return toActionError(error);
   }
