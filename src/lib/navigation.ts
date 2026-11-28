@@ -27,7 +27,8 @@ export type NavIcon =
   | "shield"
   | "clients"
   | "ticket"
-  | "content";
+  | "content"
+  | "kika";
 
 export interface NavItem {
   title: string;
@@ -77,6 +78,7 @@ export const ADMIN_NAV: NavItem[] = [
   { title: "Clientes", href: "/admin/clients", icon: "clients" },
   { title: "Partners", href: "/admin/partners", icon: "shield" },
   { title: "Contenido", href: "/admin/content", icon: "content" },
+  { title: "Kika", href: "/admin/kika", icon: "kika" },
 ];
 
 export function modeKicker(mode: DashboardMode): string {

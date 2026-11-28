@@ -1,6 +1,6 @@
 # Pendientes de integración — Backend y Frontend
 
-> Última actualización: 2026-11-25 · Fuente de verdad (la copia de klarimba-api
+> Última actualización: 2026-11-28 · Fuente de verdad (la copia de klarimba-api
 > fue eliminada; este archivo es el único que se mantiene).
 >
 > Backlog para que el dashboard quede plenamente integrado y funcionando.
@@ -247,6 +247,27 @@ Implementado de punta a punta (API `content-admin` + esta sección). Queda:
   `../klarimba-api/docs/content-admin-panel.md`. Verificado a mano contra el API
   local. **Desplegar antes el API**: sin `textPaths` el selector de idioma no
   aparece, y los endpoints `.../translations/:locale` no existen.
+
+### 2.6 🟢 Prompts de Kika (`/admin/kika`, 2026-11-28)
+
+Implementado de punta a punta (API `kika` + esta sección): editar y publicar el
+prompt del chat y la plantilla del coaching, validación de marcadores, historial
+y revertir. Verificado a mano contra el API local con un doble de OpenAI.
+**Desplegar antes el API** (tabla `kika_prompt_versions` y endpoints
+`/backoffice/kika/prompts`). Queda, como propuesta sin construir:
+
+- **Chat de prueba con el borrador** antes de publicar. Hoy se publica a ciegas
+  y, si no convence, se revierte; mientras tanto el texto ya está en uso con
+  todos los usuarios y las conversaciones abiertas se reiniciaron. Pide un
+  endpoint de backoffice que haga un turno contra OpenAI con un texto sin
+  publicar (y, para el coaching, datos de ejemplo para los marcadores).
+- **Selector de modelo y de esfuerzo de razonamiento**: siguen en las variables
+  `OPENAI_MODEL` / `OPENAI_REASONING_EFFORT` del API.
+- **Evaluar el texto publicado**: `pnpm kika:eval` del API corre los casos de
+  aceptación contra el prompt del código, no contra el que está en uso.
+- **Comparar versiones** (diff entre dos textos): hoy solo «Ver texto».
+- **E2E**: no hay spec de Playwright; ojo si se añade, publicar en dev reinicia
+  las conversaciones abiertas del equipo.
 
 ---
 

@@ -6,7 +6,7 @@ This version has breaking changes — APIs, conventions, and file structure may 
 
 # AGENTS.md — Guía para agentes de IA
 
-Última actualización: 2026-11-25
+Última actualización: 2026-11-28
 
 Klarimba Dashboard: backoffice web B2B de Klarimba. Lo usan el **Super Admin** de plataforma (`/admin`: clientes, partners, grants, entitlements) y los **owners / HR admins** de cada organización (`/org/:orgId`: usuarios, invitaciones, empresas hijas, licencias, configuración). Consume el API de `../klarimba-api` (NestJS); repo hermano, las features suelen tocar ambos.
 
@@ -39,11 +39,12 @@ src/
 │   ├── (dashboard)/         # layout con sidebar; error/loading/not-found propios
 │   │   ├── page.tsx         # "/" → redirige al primer contexto
 │   │   ├── org/[orgId]/     # overview · users · invitations · settings · enterprise · companies · licenses
-│   │   └── admin/           # backoffice SA: overview · clients (+[orgId]) · partners · content (panel de contenido)
+│   │   └── admin/           # backoffice SA: overview · clients (+[orgId]) · partners · content (panel de contenido) · kika (prompts de Kika)
 │   ├── logout-action.ts, error.tsx, global-error.tsx, not-found.tsx, layout.tsx (Toaster)
 ├── components/ ui/ (shadcn) · layout/ (sidebar, page-header, error-state, auth-shell) · dashboard/ (table-pagination, status-pill, seat-usage-card) · brand/
 ├── components/content/     # editor del panel de contenido: formularios por tipo de step (step-forms/), editor por idioma (translation-fields, step-translation-editor, mission-texts-translation-form, locale-switcher), historial, import/export
-└── lib/ api/ (http, schemas, content-schemas, auth, organizations, backoffice, content) · content/ (step-types, validate, content-state, localized-videos, translations) · session(.server).ts · env.ts · dashboard-context.ts · navigation.ts · permissions.ts · action-result.ts · format.ts · clipboard.ts
+├── components/kika/        # editor de los prompts de Kika (prompt-editor) e historial con revertir (prompt-history)
+└── lib/ api/ (http, schemas, content-schemas, kika-schemas, auth, organizations, backoffice, content, kika) · content/ (step-types, validate, content-state, localized-videos, translations) · kika/ (placeholders) · session(.server).ts · env.ts · dashboard-context.ts · navigation.ts · permissions.ts · action-result.ts · format.ts · clipboard.ts
 ```
 
 ## Next 16: lo que difiere de tu memoria
@@ -89,6 +90,16 @@ Dos excepciones a las convenciones de abajo, a propósito:
 - **Schemas** del panel en `lib/api/content-schemas.ts` (no en `schemas.ts`) porque también los importan componentes cliente para tipar; el contenido de los steps se valida como objeto libre (el contrato por tipo lo valida el API).
 
 Las fechas del panel se pintan con `LocalDateTime` (zona del navegador) para no discrepar con el render del servidor.
+
+## Prompts de Kika (`/admin/kika`)
+
+Solo Super Admin (desde 2026-11-28). Edita las instrucciones que sigue Kika, que antes solo se cambiaban en el código del API (`/backoffice/kika/prompts`, módulo `kika`; contrato y reglas en `../klarimba-api/PLATFORM.md` § Prompts editables desde el dashboard). Dos prompts, uno por pestaña (`?prompt=coaching`): el del chat permanente, que es un texto fijo sin marcadores, y el de la sesión de coaching (misión 15), que es una plantilla con marcadores `{{nombre}}`.
+
+- `components/kika/prompt-editor.tsx`: el texto en uso (el publicado o, si aún no hay ninguno, el del código; «Cargar el texto original» lo trae al editor sin publicar), una nota opcional y «Publicar versión nueva» con confirmación. Avisa en la propia pantalla de que el cambio llega a todos los usuarios al instante, de que **publicar el chat reinicia las conversaciones abiertas** y de que el texto incluye las reglas de seguridad de Kika; si la palabra «seguridad» desaparece del texto, la confirmación lo señala (aviso, no bloqueo).
+- Marcadores: la lista de la derecha sale del API (`placeholders` del GET: nombre, significado, obligatorio, «frase fija» si la redacta el API). `lib/kika/placeholders.ts` replica la validación del API para avisar mientras se escribe; **el API es la autoridad** y sus errores (422 `Invalid Kika Prompt`, `metadata.errors`) se muestran junto al editor. Si la regla cambia en el API, replicarla aquí.
+- Toda publicación manda `baseVersion` (la versión que se cargó): 409 `Kika Prompt Version Conflict` si otra persona publicó antes. Un texto igual al vigente no se publica (409 `Kika Prompt Unchanged`).
+- `components/kika/prompt-history.tsx`: versión, autor, fecha y tamaño, «Ver texto» y «Revertir» con confirmación. Revertir publica el texto antiguo como versión nueva; la que está en uso no ofrece revertir.
+- Schemas en `lib/api/kika-schemas.ts` (aparte de `schemas.ts`, como los del panel de contenido, porque los importan componentes cliente). **Depende del API**: sin los endpoints la página da error; desplegar antes el API.
 
 ## Tablas y paginación
 
