@@ -9,6 +9,7 @@ import {
   Layers,
   Loader2,
   LogOut,
+  MessageCircleHeart,
   Settings,
   Shield,
   ShieldCheck,
@@ -52,6 +53,7 @@ const NAV_ICONS: Record<NavIcon, ComponentType<{ className?: string }>> = {
   clients: Building2,
   ticket: Ticket,
   content: Layers,
+  kika: MessageCircleHeart,
 };
 
 interface AppSidebarProps {
